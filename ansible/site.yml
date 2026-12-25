@@ -1,0 +1,48 @@
+- name: Configurer le serveur k3s
+  hosts: all
+  become: true
+  tasks:
+    - name: Installer ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 600
+
+    - name: Autoriser SSH
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: Autoriser les réseaux des pods et services k3s
+      community.general.ufw:
+        rule: allow
+        src: "{{ item }}"
+      loop:
+        - 10.42.0.0/16
+        - 10.43.0.0/16
+
+    - name: Activer le pare-feu
+      community.general.ufw:
+        state: enabled
+        default: deny
+        direction: incoming
+
+    - name: Télécharger le script k3s
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/src/k3s-install.sh
+        mode: "0755"
+
+    - name: Installer k3s
+      ansible.builtin.command: /usr/local/src/k3s-install.sh
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        INSTALL_K3S_VERSION: v1.37.4+k3s1
+
+    - name: Vérifier que le nœud est Ready
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=120s
+      changed_when: false

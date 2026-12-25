@@ -1,0 +1,6 @@
+all:
+  hosts:
+    k8s:
+      ansible_host: "{{ lookup('pipe', \"ip route show default | awk '{print $3}'\") }}"
+      ansible_port: 2222
+      ansible_user: khaled
