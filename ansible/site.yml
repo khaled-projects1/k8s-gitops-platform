@@ -46,3 +46,7 @@
     - name: Vérifier que le nœud est Ready
       ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=120s
       changed_when: false
+      register: noeud
+      until: noeud.rc == 0
+      retries: 12
+      delay: 10
