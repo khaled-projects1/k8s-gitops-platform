@@ -61,6 +61,8 @@ Remplacer `khaled` et l’adresse par les vôtres.
 
 ## 7. Ansible (dans WSL)
 
+Ansible décrit l’état voulu du serveur dans un fichier. Il se connecte par SSH, sans agent à installer, et exécute ses modules avec Python sur le serveur.
+
 ```bash
 sudo apt update && sudo apt install -y ansible
 eval "$(ssh-agent -s)" && ssh-add
@@ -69,9 +71,49 @@ ansible -i inventory.yml all -m ping
 ansible-playbook -i inventory.yml site.yml -K
 ```
 
-`-K` demande le mot de passe `sudo` du serveur. Fichiers : [inventory.yml](../ansible/inventory.yml) et [site.yml](../ansible/site.yml).
+`-K` demande le mot de passe `sudo` du serveur.
 
-Le playbook installe le pare-feu `ufw`, autorise SSH et les réseaux de k3s, bloque les autres connexions entrantes, installe k3s s’il est absent et attend que le nœud soit `Ready`.
+### Rôle des fichiers
+
+| Fichier | Rôle |
+|---|---|
+| [inventory.yml](../ansible/inventory.yml) | Indique quel serveur gérer et comment s’y connecter |
+| [site.yml](../ansible/site.yml) | Le playbook : décrit l’état voulu du serveur |
+
+### Contenu de inventory.yml
+
+| Élément | Signification |
+|---|---|
+| `k8s` | Nom du serveur dans Ansible |
+| `ansible_host` | Adresse de Windows vue depuis WSL, trouvée automatiquement |
+| `ansible_port: 2222` | Port redirigé vers le SSH de la VM |
+| `ansible_user` | Utilisateur du serveur |
+
+### Structure de site.yml
+
+| Mot-clé | Signification |
+|---|---|
+| `hosts: all` | Tous les serveurs de l’inventaire |
+| `become: true` | Exécuter avec les droits sudo |
+| `tasks` | Liste des actions, dans l’ordre |
+| `loop` | Répéter une tâche pour plusieurs valeurs |
+| `creates` | Ignorer la commande si le fichier existe déjà |
+| `changed_when: false` | Une vérification ne compte pas comme un changement |
+| `until` / `retries` | Réessayer jusqu’à la réussite |
+
+### Ce que fait le playbook
+
+| Tâche | Rôle |
+|---|---|
+| Installer ufw | Installe le pare-feu, attend si apt est occupé |
+| Autoriser SSH | Ouvre le port 22 avant d’activer le pare-feu |
+| Réseaux k3s | Autorise les pods et les services |
+| Activer le pare-feu | Bloque les autres connexions entrantes |
+| Télécharger le script | Récupère l’installateur k3s |
+| Installer k3s | Installe une version fixée, seulement si k3s est absent |
+| Vérifier le nœud | Attend l’état `Ready`, avec plusieurs essais |
+
+Le playbook est **idempotent** : relancé sur un serveur déjà configuré, il affiche `changed=0`.
 
 ![Playbook relancé : changed=0](images/ansible-ok.png)
 
