@@ -153,7 +153,11 @@ flowchart LR
 - Trivy bloque la publication pour une faille CRITICAL qui a un correctif.
 - L’image `ghcr.io/khaled-projects1/k8s-copilot` reçoit deux tags : le SHA du commit et le nom de la branche ou du tag Git.
 
+Un run réussi sur `develop` : les contrôles passent, puis l’image est publiée. « Create Release » est ignoré, car ce n’est pas un tag `v*`.
+
 ![Pipeline réussi](images/pipeline.png)
+
+L’image publiée apparaît dans l’onglet **Packages** du compte GitHub, en accès privé.
 
 ![Image dans GHCR](images/ghcr.png)
 
