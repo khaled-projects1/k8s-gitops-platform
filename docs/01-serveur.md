@@ -275,9 +275,7 @@ ssh -p 2222 -L 8000:localhost:8000 khaled@127.0.0.1
 
 Ouvrir http://localhost:8000, puis enregistrer le cluster dans la page **Clusters**.
 
-![Page Clusters](images/clusters.png)
-
-![Page Resources](images/resources.png)
+![Page d’accueil](images/accueil.png)
 
 ## Problèmes rencontrés
 
